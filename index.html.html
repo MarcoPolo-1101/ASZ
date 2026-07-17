@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number of wall tiles</title>
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+    body {
+        font-family: "Microsoft YaHei", sans-serif;
+        background: #f0f2f5;
+        padding: 20px;
+        color: #333;
+    }
+    .container {
+        max-width: 700px;
+        margin: 0 auto;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        padding: 30px;
+    }
+    h1 {
+        text-align: center;
+        font-size: 22px;
+        margin-bottom: 25px;
+        color: #2c3e50;
+    }
+    .section {
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #eee;
+    }
+    .section:last-of-type {
+        border-bottom: none;
+    }
+    .section-title {
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 12px;
+        color: #34495e;
+        border-left: 4px solid #3498db;
+        padding-left: 8px;
+    }
+    .input-group {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+        gap: 8px;
+    }
+    .input-group label {
+        min-width: 80px;
+        font-size: 14px;
+    }
+    .input-group input {
+        flex: 1;
+        padding: 8px 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    .input-group input:focus {
+        border-color: #3498db;
+    }
+    .unit {
+        font-size: 13px;
+        color: #888;
+        min-width: 30px;
+    }
+    .wall-list, .window-list, .door-list {
+        margin-bottom: 10px;
+    }
+    .wall-item, .window-item, .door-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        background: #fafbfc;
+        position: relative;
+    }
+    .window-item .remove-btn, .wall-item .remove-btn, .door-item .remove-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 24px;
+        height: 24px;
+        border: none;
+        background: #e74c3c;
+        color: #fff;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1;
+    }
+    .wall-item .input-group {
+        margin-bottom: 0;
+        padding-right: 30px;
+    }
+    .add-btn {
+        width: 100%;
+        padding: 8px;
+        border: 1px dashed #3498db;
+        background: #f8fbff;
+        color: #3498db;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+    }
+    .add-btn:hover {
+        background: #eaf4ff;
+    }
+
+    /* 空间名称与按钮组 */
+    .space-name-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .space-name-group label {
+        font-size: 14px;
+        min-width: 80px;
+        font-weight: 500;
+    }
+    .space-name-group input {
+        flex: 1;
+        padding: 9px 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    .btn-group {
+        display: flex;
+        gap: 10px;
+    }
+    .calc-btn, .save-btn, .print-btn {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        font-size: 15px;
+        cursor: pointer;
+        transition: background 0.2s;
+        color: #fff;
+    }
+    .calc-btn { background: #3498db; }
+    .calc-btn:hover { background: #2980b9; }
+    .save-btn { background: #f39c12; }
+    .save-btn:hover { background: #e67e22; }
+    .print-btn { background: #27ae60; }
+    .print-btn:hover { background: #229954; }
+
+    /* 错误提示 */
+    .error-tip {
+        margin-top: 20px;
+        padding: 12px 16px;
+        background: #fef0f0;
+        border: 1px solid #fbc4c4;
+        border-radius: 6px;
+        color: #c0392b;
+        font-size: 14px;
+        line-height: 1.6;
+        display: none;
+        white-space: pre-line;
+    }
+    .error-tip.show { display: block; }
+    .error-tip strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    /* 单组计算结果 */
+    .result {
+        margin-top: 20px;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        display: none;
+    }
+    .result.show { display: block; }
+    .result-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px dashed #ddd;
+        font-size: 15px;
+    }
+    .result-item.deduct { color: #27ae60; }
+    .result-item.add { color: #e67e22; }
+    .result-item.final {
+        border-bottom: none;
+        font-weight: bold;
+        font-size: 17px;
+        color: #e74c3c;
+        padding-top: 12px;
+    }
+    .result-label { color: #666; }
+    .result-value {
+        font-weight: 500;
+        font-family: Consolas, monospace;
+    }
+    .formula {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #999;
+        line-height: 1.6;
+    }
+    .item-title {
+        font-size: 13px;
+        color: #666;
+        font-weight: bold;
+        margin-bottom: 4px;
+    }
+
+    /* 已保存记录列表 */
+    .saved-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .saved-item {
+        border: 1px solid #e0e6ed;
+        border-radius: 8px;
+        padding: 15px;
+        background: #fafbfc;
+    }
+    .saved-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #eee;
+    }
+    .saved-item-title {
+        font-weight: bold;
+        font-size: 16px;
+        color: #2c3e50;
+    }
+    .btn-delete {
+        padding: 5px 12px;
+        border: none;
+        background: #e74c3c;
+        color: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .saved-item-detail {
+        font-size: 13px;
+        color: #555;
+        line-height: 1.8;
+    }
+    .saved-item-detail .row {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px dashed #eee;
+        padding: 3px 0;
+    }
+    .saved-item-detail .row.final-row {
+        font-weight: bold;
+        color: #e74c3c;
+        border-bottom: none;
+        padding-top: 6px;
+    }
+    .empty-tip {
+        text-align: center;
+        color: #999;
+        padding: 25px;
+        font-size: 14px;
+    }
+
+    /* ========== 打印专用样式 ========== */
+    @media print {
+        body {
+            background: #fff !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .container {
+            max-width: 100% !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            padding: 10mm 12mm !important;
+            margin: 0 !important;
+        }
+        h1 {
+            font-size: 18pt !important;
+            margin-bottom: 15px !important;
+        }
+        /* 隐藏操作控件 */
+        .space-name-group, .btn-group, .add-btn, .remove-btn, 
+        .error-tip, .result, .btn-delete, .empty-tip {
+            display: none !important;
+        }
+        /* 只保留已保存记录区 */
+        .section:not(#savedSection) {
+            display: none !important;
+        }
+        #savedSection {
+            display: block !important;
+            border-bottom: none !important;
+        }
+        .section-title {
+            font-size: 14pt !important;
+            border-left-color: #333 !important;
+            margin-bottom: 10px !important;
+        }
+        .saved-item {
+            page-break-inside: avoid;
+            border: 1px solid #333 !important;
+            background: #fff !important;
+            margin-bottom: 12px;
+            padding: 10px !important;
+        }
+        .saved-item-title {
+            font-size: 13pt;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 5px;
+            margin-bottom: 8px;
+        }
+        .saved-item-detail .row {
+            font-size: 10.5pt;
+            border-bottom: 1px dashed #ccc !important;
+        }
+        .saved-item-detail .row.final-row {
+            color: #000 !important;
+            font-size: 11pt;
+        }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Number of wall tiles</h1>
+
+    <!-- 墙面尺寸 -->
+    <div class="section">
+        <div class="section-title">墙面长度（mm）</div>
+        <div class="wall-list" id="wallList">
+            <div class="wall-item">
+                <div class="input-group">
+                    <label>墙面长度</label>
+                    <input type="number" placeholder="请输入墙面长度" class="wall-length">
+                    <span class="unit">mm</span>
+                </div>
+                <button class="remove-btn" onclick="removeWall(this)">−</button>
+            </div>
+        </div>
+        <button class="add-btn" onclick="addWall()">+ 添加一段墙面</button>
+    </div>
+
+    <!-- 房屋高度 -->
+    <div class="section">
+        <div class="section-title">房屋高度</div>
+        <div class="input-group">
+            <label>房屋高度</label>
+            <input type="number" id="roomHeight" placeholder="请输入房屋高度（单位：毫米）">
+            <span class="unit">mm</span>
+        </div>
+    </div>
+
+    <!-- 瓷砖尺寸 -->
+    <div class="section">
+        <div class="section-title">瓷砖尺寸</div>
+        <div class="input-group">
+            <label>瓷砖宽度</label>
+            <input type="number" id="tileWidth" placeholder="横向铺贴尺寸">
+            <span class="unit">mm</span>
+        </div>
+        <div class="input-group">
+            <label>瓷砖高度</label>
+            <input type="number" id="tileHeight" placeholder="竖向铺贴尺寸">
+            <span class="unit">mm</span>
+        </div>
+    </div>
+
+    <!-- 窗户信息 -->
+    <div class="section">
+        <div class="section-title">窗户信息（四边均贴砖）</div>
+        <div class="window-list" id="windowList">
+            <!-- 动态添加窗户 -->
+        </div>
+        <button class="add-btn" onclick="addWindow()">+ 添加一个窗户</button>
+    </div>
+
+    <!-- 门洞信息 -->
+    <div class="section">
+        <div class="section-title">门洞信息（单包套/仅左右上贴砖）</div>
+        <div class="door-list" id="doorList">
+            <!-- 动态添加门洞 -->
+        </div>
+        <button class="add-btn" onclick="addDoor()">+ 添加一个门洞</button>
+    </div>
+
+    <!-- 空间名称与操作按钮 -->
+    <div class="space-name-group">
+        <label>空间名称</label>
+        <input type="text" id="spaceName" placeholder="例如：厨房、主卫、客厅阳台">
+    </div>
+    <div class="btn-group">
+        <button class="calc-btn" onclick="calculate()">计算用砖数量</button>
+        <button class="save-btn" onclick="saveRecord()">保存当前计算</button>
+        <button class="print-btn" onclick="printAllRecords()">打印全部记录</button>
+    </div>
+
+    <!-- 错误提示 -->
+    <div class="error-tip" id="errorTip">
+        <strong>⚠️ 输入异常</strong>
+        <span id="errorMsg"></span>
+    </div>
+
+    <!-- 单组计算结果 -->
+    <div class="result" id="result">
+        <div class="result-item">
+            <span class="result-label">墙面总长度</span>
+            <span class="result-value" id="totalWallLen">0.000 mm</span>
+        </div>
+        <div class="result-item">
+            <span class="result-label">① 行用砖数（横向）</span>
+            <span class="result-value" id="rowCount">0.000 块</span>
+        </div>
+        <div class="result-item">
+            <span class="result-label">② 列用砖数（竖向）</span>
+            <span class="result-value" id="colCount">0.000 块</span>
+        </div>
+        <div class="result-item">
+            <span class="result-label">整墙总砖数（无门窗）</span>
+            <span class="result-value" id="fullWallCount">0.000 块</span>
+        </div>
+        <div class="result-item deduct">
+            <span class="result-label">窗户正面扣减砖数</span>
+            <span class="result-value" id="winDeduct">0.000 块</span>
+        </div>
+        <div class="result-item add">
+            <span class="result-label">窗户四边增补砖数</span>
+            <span class="result-value" id="winAdd">0.000 块</span>
+        </div>
+        <div class="result-item deduct">
+            <span class="result-label">门洞正面扣减砖数</span>
+            <span class="result-value" id="doorDeduct">0.000 块</span>
+        </div>
+        <div class="result-item add">
+            <span class="result-label">门洞三边增补砖数</span>
+            <span class="result-value" id="doorAdd">0.000 块</span>
+        </div>
+        <div class="result-item final">
+            <span class="result-label">③ 最终总用砖数</span>
+            <span class="result-value" id="totalCount">0.000 块</span>
+        </div>
+        <div class="formula">
+            计算说明（单位：mm，结果保留3位小数）：<br>
+            整墙总砖数 = (墙面总长÷砖宽) × (房高÷砖高)<br>
+            窗户：扣正面空区 + 补四边侧壁；门洞：扣正面空区 + 补左右上三边侧壁<br>
+            最终总砖数 = 整墙总砖数 - 门窗正面扣减 + 门窗侧边增补
+        </div>
+    </div>
+
+    <!-- 已保存记录 -->
+    <div class="section" id="savedSection">
+        <div class="section-title">Calculation record</div>
+        <div class="saved-list" id="savedList">
+            <div class="empty-tip">暂无保存记录，计算完成后点击「保存当前计算」即可添加</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 全局保存记录数组
+    let savedRecords = [];
+
+    // ========== 墙面操作 ==========
+    function addWall() {
+        const wallList = document.getElementById('wallList');
+        const div = document.createElement('div');
+        div.className = 'wall-item';
+        div.innerHTML = `
+            <div class="input-group">
+                <label>墙面长度</label>
+                <input type="number" placeholder="请输入墙面长度" class="wall-length">
+                <span class="unit">mm</span>
+            </div>
+            <button class="remove-btn" onclick="removeWall(this)">−</button>
+        `;
+        wallList.appendChild(div);
+    }
+
+    function removeWall(btn) {
+        const items = document.querySelectorAll('.wall-item');
+        if (items.length > 1) {
+            btn.parentElement.remove();
+        } else {
+            alert('至少保留一段墙面');
+        }
+    }
+
+    // ========== 窗户操作 ==========
+    function addWindow() {
+        const windowList = document.getElementById('windowList');
+        const index = document.querySelectorAll('.window-item').length + 1;
+        const div = document.createElement('div');
+        div.className = 'window-item';
+        div.innerHTML = `
+            <div class="item-title">窗户 ${index}</div>
+            <div class="input-group">
+                <label>窗户宽度</label>
+                <input type="number" class="win-width" placeholder="窗户水平宽度">
+                <span class="unit">mm</span>
+            </div>
+            <div class="input-group">
+                <label>窗户高度</label>
+                <input type="number" class="win-height" placeholder="窗户竖向高度">
+                <span class="unit">mm</span>
+            </div>
+            <div class="input-group">
+                <label>侧壁深度</label>
+                <input type="number" class="win-depth" placeholder="墙体厚度">
+                <span class="unit">mm</span>
+            </div>
+            <button class="remove-btn" onclick="removeWindow(this)">−</button>
+        `;
+        windowList.appendChild(div);
+    }
+
+    function removeWindow(btn) {
+        btn.parentElement.remove();
+        document.querySelectorAll('.window-item .item-title').forEach((el, i) => {
+            el.textContent = `窗户 ${i + 1}`;
+        });
+    }
+
+    // ========== 门洞操作 ==========
+    function addDoor() {
+        const doorList = document.getElementById('doorList');
+        const index = document.querySelectorAll('.door-item').length + 1;
+        const div = document.createElement('div');
+        div.className = 'door-item';
+        div.innerHTML = `
+            <div class="item-title">门洞 ${index}</div>
+            <div class="input-group">
+                <label>门洞宽度</label>
+                <input type="number" class="door-width" placeholder="门洞水平宽度">
+                <span class="unit">mm</span>
+            </div>
+            <div class="input-group">
+                <label>门洞高度</label>
+                <input type="number" class="door-height" placeholder="门洞竖向高度">
+                <span class="unit">mm</span>
+            </div>
+            <div class="input-group">
+                <label>侧壁深度</label>
+                <input type="number" class="door-depth" placeholder="墙体厚度，双包套填0">
+                <span class="unit">mm</span>
+            </div>
+            <button class="remove-btn" onclick="removeDoor(this)">−</button>
+        `;
+        doorList.appendChild(div);
+    }
+
+    function removeDoor(btn) {
+        btn.parentElement.remove();
+        document.querySelectorAll('.door-item .item-title').forEach((el, i) => {
+            el.textContent = `门洞 ${i + 1}`;
+        });
+    }
+
+    // ========== 错误提示 ==========
+    function showError(msg) {
+        document.getElementById('errorMsg').textContent = msg;
+        document.getElementById('errorTip').classList.add('show');
+        document.getElementById('result').classList.remove('show');
+    }
+
+    function hideError() {
+        document.getElementById('errorTip').classList.remove('show');
+    }
+
+    // ========== 主计算 ==========
+    function calculate() {
+        hideError();
+
+        // 1. 读取基础数值
+        const wallInputs = document.querySelectorAll('.wall-length');
+        let totalWall = 0;
+        for (let input of wallInputs) {
+            totalWall += parseFloat(input.value) || 0;
+        }
+        const roomHeight = parseFloat(document.getElementById('roomHeight').value) || 0;
+        const tileWidth = parseFloat(document.getElementById('tileWidth').value) || 0;
+        const tileHeight = parseFloat(document.getElementById('tileHeight').value) || 0;
+
+        // 基础非空校验
+        if (totalWall <= 0) { showError('请输入有效的墙面长度，数值必须大于0。'); return; }
+        if (roomHeight <= 0) { showError('请输入有效的房屋高度，数值必须大于0。'); return; }
+        if (tileWidth <= 0 || tileHeight <= 0) { showError('请输入正确的瓷砖尺寸，宽度和高度都必须大于0。'); return; }
+
+        // 单位合理性校验
+        if (roomHeight < 1000) {
+            showError('房屋高度数值过小，当前单位为毫米(mm)。\n例如2.4米请输入2400，请勿直接输入2.4。');
+            return;
+        }
+        if (tileWidth < 50 || tileHeight < 50) {
+            showError('瓷砖尺寸数值过小，当前单位为毫米(mm)。\n例如80cm×80cm的砖请输入800，请勿直接输入80。');
+            return;
+        }
+        if (totalWall < 100) {
+            showError('墙面总长度数值过小，请确认单位为毫米(mm)。');
+            return;
+        }
+
+        // 窗户计算与校验
+        const winItems = document.querySelectorAll('.window-item');
+        let totalWinDeduct = 0;
+        let totalWinAdd = 0;
+        let winIndex = 0;
+
+        for (let item of winItems) {
+            winIndex++;
+            const w = parseFloat(item.querySelector('.win-width').value) || 0;
+            const h = parseFloat(item.querySelector('.win-height').value) || 0;
+            const d = parseFloat(item.querySelector('.win-depth').value) || 0;
+
+            if (w === 0 && h === 0 && d === 0) continue;
+            if (w <= 0 || h <= 0 || d <= 0) {
+                showError(`窗户${winIndex}信息不完整，请填写完整的宽度、高度和侧壁深度。`);
+                return;
+            }
+            if (h > roomHeight) { showError(`窗户${winIndex}的高度不能大于房屋高度，请检查输入。`); return; }
+            if (w > totalWall) { showError(`窗户${winIndex}的宽度不能大于墙面总长度，请检查输入。`); return; }
+
+            totalWinDeduct += (w / tileWidth) * (h / tileHeight);
+            const sideVertical = 2 * (h / tileHeight) * (d / tileWidth);
+            const sideHorizontal = 2 * (w / tileWidth) * (d / tileHeight);
+            totalWinAdd += sideVertical + sideHorizontal;
+        }
+
+        // 门洞计算与校验
+        const doorItems = document.querySelectorAll('.door-item');
+        let totalDoorDeduct = 0;
+        let totalDoorAdd = 0;
+        let doorIndex = 0;
+
+        for (let item of doorItems) {
+            doorIndex++;
+            const w = parseFloat(item.querySelector('.door-width').value) || 0;
+            const h = parseFloat(item.querySelector('.door-height').value) || 0;
+            const d = parseFloat(item.querySelector('.door-depth').value) || 0;
+
+            if (w === 0 && h === 0 && d === 0) continue;
+            if (w <= 0 || h <= 0) {
+                showError(`门洞${doorIndex}信息不完整，请填写宽度和高度。`);
+                return;
+            }
+            if (h > roomHeight) { showError(`门洞${doorIndex}的高度不能大于房屋高度，请检查输入。`); return; }
+            if (w > totalWall) { showError(`门洞${doorIndex}的宽度不能大于墙面总长度，请检查输入。`); return; }
+
+            totalDoorDeduct += (w / tileWidth) * (h / tileHeight);
+            if (d > 0) {
+                const sideVertical = 2 * (h / tileHeight) * (d / tileWidth);
+                const sideHorizontal = (w / tileWidth) * (d / tileHeight);
+                totalDoorAdd += sideVertical + sideHorizontal;
+            }
+        }
+
+        // 基础砖数计算
+        const rowCount = totalWall / tileWidth;
+        const colCount = roomHeight / tileHeight;
+        const fullWallCount = rowCount * colCount;
+        const finalCount = fullWallCount - totalWinDeduct + totalWinAdd - totalDoorDeduct + totalDoorAdd;
+
+        // 结果合理性校验
+        if (finalCount <= 0) {
+            showError('计算结果异常（总用砖数≤0），请检查墙面、瓷砖与门窗尺寸是否匹配。\n常见原因：门窗总面积大于墙面面积、单位填写错误。');
+            return;
+        }
+
+        // 渲染结果
+        document.getElementById('totalWallLen').textContent = totalWall.toFixed(3) + ' mm';
+        document.getElementById('rowCount').textContent = rowCount.toFixed(3) + ' 块';
+        document.getElementById('colCount').textContent = colCount.toFixed(3) + ' 块';
+        document.getElementById('fullWallCount').textContent = fullWallCount.toFixed(3) + ' 块';
+        document.getElementById('winDeduct').textContent = totalWinDeduct.toFixed(3) + ' 块';
+        document.getElementById('winAdd').textContent = totalWinAdd.toFixed(3) + ' 块';
+        document.getElementById('doorDeduct').textContent = totalDoorDeduct.toFixed(3) + ' 块';
+        document.getElementById('doorAdd').textContent = totalDoorAdd.toFixed(3) + ' 块';
+        document.getElementById('totalCount').textContent = finalCount.toFixed(3) + ' 块';
+        document.getElementById('result').classList.add('show');
+    }
+
+    // ========== 保存记录 ==========
+    function saveRecord() {
+        // 校验是否已有有效结果
+        if (!document.getElementById('result').classList.contains('show')) {
+            alert('请先点击「计算用砖数量」得到有效结果后再保存');
+            return;
+        }
+        const spaceName = document.getElementById('spaceName').value.trim();
+        if (!spaceName) {
+            alert('请输入空间名称，例如：厨房、主卫、客厅');
+            return;
+        }
+
+        // 收集输入参数
+        const wallLengths = [];
+        document.querySelectorAll('.wall-length').forEach(input => {
+            const val = parseFloat(input.value) || 0;
+            if (val > 0) wallLengths.push(val);
+        });
+        const roomHeight = parseFloat(document.getElementById('roomHeight').value) || 0;
+        const tileWidth = parseFloat(document.getElementById('tileWidth').value) || 0;
+        const tileHeight = parseFloat(document.getElementById('tileHeight').value) || 0;
+
+        const windows = [];
+        document.querySelectorAll('.window-item').forEach(item => {
+            const w = parseFloat(item.querySelector('.win-width').value) || 0;
+            const h = parseFloat(item.querySelector('.win-height').value) || 0;
+            const d = parseFloat(item.querySelector('.win-depth').value) || 0;
+            if (w > 0 && h > 0 && d > 0) windows.push({ width: w, height: h, depth: d });
+        });
+
+        const doors = [];
+        document.querySelectorAll('.door-item').forEach(item => {
+            const w = parseFloat(item.querySelector('.door-width').value) || 0;
+            const h = parseFloat(item.querySelector('.door-height').value) || 0;
+            const d = parseFloat(item.querySelector('.door-depth').value) || 0;
+            if (w > 0 && h > 0) doors.push({ width: w, height: h, depth: d });
+        });
+
+        // 收集计算结果
+        const results = {
+            totalWallLen: parseFloat(document.getElementById('totalWallLen').textContent),
+            rowCount: parseFloat(document.getElementById('rowCount').textContent),
+            colCount: parseFloat(document.getElementById('colCount').textContent),
+            fullWallCount: parseFloat(document.getElementById('fullWallCount').textContent),
+            winDeduct: parseFloat(document.getElementById('winDeduct').textContent),
+            winAdd: parseFloat(document.getElementById('winAdd').textContent),
+            doorDeduct: parseFloat(document.getElementById('doorDeduct').textContent),
+            doorAdd: parseFloat(document.getElementById('doorAdd').textContent),
+            totalCount: parseFloat(document.getElementById('totalCount').textContent)
+        };
+
+        // 组装记录并保存
+        savedRecords.push({
+            spaceName,
+            inputs: { wallLengths, roomHeight, tileWidth, tileHeight, windows, doors },
+            results
+        });
+
+        renderSavedList();
+        alert(`「${spaceName}」计算记录已保存，可继续输入下一组数据`);
+        resetForm();
+    }
+
+    // ========== 清空表单 ==========
+    function resetForm() {
+        // 重置墙面为1段空输入
+        document.getElementById('wallList').innerHTML = `
+            <div class="wall-item">
+                <div class="input-group">
+                    <label>墙面长度</label>
+                    <input type="number" placeholder="请输入墙面长度" class="wall-length">
+                    <span class="unit">mm</span>
+                </div>
+                <button class="remove-btn" onclick="removeWall(this)">−</button>
+            </div>
+        `;
+        document.getElementById('roomHeight').value = '';
+        document.getElementById('tileWidth').value = '';
+        document.getElementById('tileHeight').value = '';
+        document.getElementById('windowList').innerHTML = '';
+        document.getElementById('doorList').innerHTML = '';
+        document.getElementById('spaceName').value = '';
+        document.getElementById('result').classList.remove('show');
+        hideError();
+    }
+
+    // ========== 渲染保存列表 ==========
+    function renderSavedList() {
+        const listEl = document.getElementById('savedList');
+        if (savedRecords.length === 0) {
+            listEl.innerHTML = '<div class="empty-tip">暂无保存记录，计算完成后点击「保存当前计算」即可添加</div>';
+            return;
+        }
+
+        let html = '';
+        savedRecords.forEach((record, index) => {
+            const { spaceName, inputs, results } = record;
+            const wallStr = inputs.wallLengths.map(w => w + 'mm').join(' + ');
+
+            let winStr = '无';
+            if (inputs.windows.length > 0) {
+                winStr = inputs.windows.map((w, i) => 
+                    `窗${i+1}: ${w.width}×${w.height}mm（侧壁${w.depth}mm）`
+                ).join('；');
+            }
+
+            let doorStr = '无';
+            if (inputs.doors.length > 0) {
+                doorStr = inputs.doors.map((d, i) => 
+                    `门${i+1}: ${d.width}×${d.height}mm（侧壁${d.depth}mm）`
+                ).join('；');
+            }
+
+            html += `
+            <div class="saved-item">
+                <div class="saved-item-header">
+                    <div class="saved-item-title">${spaceName}</div>
+                    <button class="btn-delete" onclick="deleteRecord(${index})">删除</button>
+                </div>
+                <div class="saved-item-detail">
+                    <div class="row"><span>墙面长度</span><span>${wallStr} = ${results.totalWallLen.toFixed(3)}mm</span></div>
+                    <div class="row"><span>房屋高度</span><span>${inputs.roomHeight} mm</span></div>
+                    <div class="row"><span>瓷砖尺寸</span><span>${inputs.tileWidth} × ${inputs.tileHeight} mm</span></div>
+                    <div class="row"><span>窗户明细</span><span>${winStr}</span></div>
+                    <div class="row"><span>门洞明细</span><span>${doorStr}</span></div>
+                    <div class="row"><span>行用砖数 / 列用砖数</span><span>${results.rowCount.toFixed(3)} / ${results.colCount.toFixed(3)} 块</span></div>
+                    <div class="row"><span>整墙总砖数</span><span>${results.fullWallCount.toFixed(3)} 块</span></div>
+                    <div class="row"><span>窗户扣减 / 增补</span><span>-${results.winDeduct.toFixed(3)} / +${results.winAdd.toFixed(3)} 块</span></div>
+                    <div class="row"><span>门洞扣减 / 增补</span><span>-${results.doorDeduct.toFixed(3)} / +${results.doorAdd.toFixed(3)} 块</span></div>
+                    <div class="row final-row"><span>最终总用砖数</span><span>${results.totalCount.toFixed(3)} 块</span></div>
+                </div>
+            </div>
+            `;
+        });
+        listEl.innerHTML = html;
+    }
+
+    // ========== 删除记录 ==========
+    function deleteRecord(index) {
+        if (confirm('确定要删除这条计算记录吗？')) {
+            savedRecords.splice(index, 1);
+            renderSavedList();
+        }
+    }
+
+    // ========== 批量打印 ==========
+    function printAllRecords() {
+        if (savedRecords.length === 0) {
+            alert('暂无保存的记录，请先计算并保存至少一组数据');
+            return;
+        }
+        window.print();
+    }
+</script>
+</body>
+</html>
